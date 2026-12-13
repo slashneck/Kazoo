@@ -1,0 +1,74 @@
+[
+  {
+    "file": "airhorn.wav",
+    "name": "Airhorn",
+    "emoji": "📯",
+    "color": "tangerine"
+  },
+  {
+    "file": "rimshot.wav",
+    "name": "Ba dum tss",
+    "emoji": "🥁",
+    "color": "lemon"
+  },
+  {
+    "file": "trombone.wav",
+    "name": "Sad trombone",
+    "emoji": "😞",
+    "color": "sky"
+  },
+  {
+    "file": "kazoo.wav",
+    "name": "Kazoo",
+    "emoji": "🎉",
+    "color": "rose"
+  },
+  {
+    "file": "crickets.wav",
+    "name": "Crickets",
+    "emoji": "🦗",
+    "color": "mint"
+  },
+  {
+    "file": "dramatic.wav",
+    "name": "Dun dun dun",
+    "emoji": "😱",
+    "color": "grape"
+  },
+  {
+    "file": "correct.wav",
+    "name": "Correct",
+    "emoji": "✅",
+    "color": "mint"
+  },
+  {
+    "file": "wrong.wav",
+    "name": "Wrong",
+    "emoji": "❌",
+    "color": "tangerine"
+  },
+  {
+    "file": "drumroll.wav",
+    "name": "Drumroll",
+    "emoji": "🪘",
+    "color": "bone"
+  },
+  {
+    "file": "applause.wav",
+    "name": "Applause",
+    "emoji": "👏",
+    "color": "lemon"
+  },
+  {
+    "file": "scratch.wav",
+    "name": "Record scratch",
+    "emoji": "💿",
+    "color": "grape"
+  },
+  {
+    "file": "boing.wav",
+    "name": "Boing",
+    "emoji": "🤸",
+    "color": "sky"
+  }
+]

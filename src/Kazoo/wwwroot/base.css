@@ -1,0 +1,45 @@
+:root {
+  --tangerine: #ff6b35; --lemon: #ffd23f; --mint: #4fd69c; --sky: #58b4ff; --grape: #a98bff; --rose: #ff7bac; --bone: #ede4d3;
+  --ink: #17120e;
+  --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+[data-theme="dark"] {
+  --bg: #0e0d0c; --raised: #151312; --surface: #1c1a18; --surface-2: #262320; --line: #2a2623; --line-2: #3b3631;
+  --text: #f8f2e8; --text-2: #b5aca0; --text-3: #8a8177;
+  --pad: #1f1c1a; --pad-hover: #282421; --hover: rgba(255, 245, 230, .06); --shadow: 0 18px 50px rgba(0, 0, 0, .5);
+  --primary: #f8f2e8; --on-primary: #17120e; --warn: #ffd23f; --danger: #ff6a5c;
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --bg: #f5f5f3; --raised: #ffffff; --surface: #ffffff; --surface-2: #ebebe8; --line: #e1e1dd; --line-2: #cbcbc6;
+  --text: #17120e; --text-2: #5c5751; --text-3: #77716a;
+  --pad: #ffffff; --pad-hover: #fbfbfa; --hover: rgba(0, 0, 0, .05); --shadow: 0 18px 50px rgba(40, 30, 20, .16);
+  --primary: #17120e; --on-primary: #ffffff; --warn: #8a6300; --danger: #cf3426;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.45 var(--ui); overflow: hidden; user-select: none; -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+button:disabled { cursor: default; opacity: .45; }
+h1, h2, h3, p { margin: 0; }
+svg { display: block; }
+[hidden] { display: none !important; }
+.i { display: inline-grid; place-items: center; flex: none; }
+.i svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.grow { flex: 1; min-width: 0; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+::selection { background: var(--tangerine); color: var(--ink); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+kbd { font: 600 11px/1 var(--ui); padding: 4px 6px; border-radius: 6px; background: var(--hover); color: var(--text-2); white-space: nowrap; }
+
+body.still *, body.still *::before, body.still *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://images.kazoo">
+  <title>Kazoo quick search</title>
+  <link rel="stylesheet" href="base.css">
+  <style>
+    body { display: flex; flex-direction: column; padding: 10px; }
+    .box { display: flex; align-items: center; gap: 12px; padding: 4px 10px 12px; border-bottom: 1px solid var(--line); }
+    .box .i svg { width: 22px; height: 22px; } .box { color: var(--text-2); }
+    input { flex: 1; background: none; border: 0; outline: none; height: 44px; font: 600 20px var(--display); letter-spacing: -.02em; color: var(--text); }
+    input:focus-visible { outline: none; }
+    input::placeholder { color: var(--text-3); }
+    #list { flex: 1; overflow: hidden; padding-top: 8px; }
+    .hit { display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 12px; border-radius: 10px; position: relative; }
+    .hit.on { background: var(--surface-2); } .hit.on::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 4px; border-radius: 4px; background: var(--c); }
+    .hit .emoji { width: 26px; font: 19px/1 "Segoe UI Emoji"; text-align: center; } .hit b { font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hit .dot { width: 14px; height: 14px; border-radius: 4px; background: var(--c); margin: 0 6px; } .hit small { color: var(--text-3); font-size: 12px; }
+    footer { display: flex; gap: 16px; color: var(--text-3); font-size: 12px; padding: 8px 12px 2px; } .none { color: var(--text-2); padding: 16px; }
+  </style>
+</head>
+<body>
+  <label class="box"><span class="i"></span><input id="query" placeholder="Play a sound" spellcheck="false" aria-label="Search"></label>
+  <div id="list" role="listbox"></div>
+  <footer><span><kbd>Enter</kbd> play</span><span><kbd>Shift Enter</kbd> play and stay</span><span><kbd>Ctrl 1-7</kbd> pick</span><span><kbd>Esc</kbd> close</span></footer>
+  <script type="module" src="quick.js"></script>
+</body>
+</html>

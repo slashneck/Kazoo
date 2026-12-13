@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://images.kazoo data:">
+  <link rel="icon" href="data:,">
+  <title>Kazoo</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="booting">
+  <div id="app">
+    <nav id="rail">
+      <div class="brand" id="brand"></div>
+      <div class="rail-label">Boards</div>
+      <div id="boards"></div>
+      <button class="rail-item quiet" id="addBoard"><span class="i" data-i="plus"></span><span>New board</span></button>
+      <div class="rail-fill"></div>
+      <button class="update-chip" id="updateChip" hidden></button>
+      <button class="rail-item" id="catchButton"><span class="i" data-i="catch"></span><span class="grow">Catch</span><kbd hidden></kbd></button>
+      <button class="rail-item" id="settingsButton"><span class="i" data-i="settings"></span><span>Settings</span></button>
+    </nav>
+
+    <main id="main">
+      <section id="boardView">
+        <header class="bar">
+          <input id="boardName" class="title-input" maxlength="40" spellcheck="false" aria-label="Board name">
+          <label class="search"><span class="i" data-i="search"></span><input id="search" placeholder="Search all sounds" spellcheck="false"><kbd>Ctrl F</kbd></label>
+          <button class="icon-button" id="boardMenu" data-tip="Board options"><span class="i" data-i="more"></span></button>
+          <button class="button primary" id="addSounds"><span class="i" data-i="plus"></span>Add sounds</button>
+        </header>
+        <div id="scroller"><div id="grid"></div><div id="empty" hidden></div></div>
+      </section>
+      <section id="settingsView" hidden></section>
+    </main>
+
+    <aside id="editor" hidden></aside>
+
+    <footer id="deck">
+      <button id="flow" aria-label="Connection to Discord"><canvas></canvas><span class="flow-mic">Your mic</span><span class="flow-sounds">Sounds</span><span class="flow-end"><b></b><small></small></span></button>
+      <div class="twists" role="group" aria-label="Twists"></div>
+      <div class="knobs"></div>
+      <button id="stopAll" data-tip="Stop all sounds"><span class="i" data-i="stop"></span></button>
+    </footer>
+  </div>
+
+  <div id="drop" hidden><div><span class="i" data-i="drop"></span><b>Drop it</b><p>Sounds, videos, folders and Kazoo packs</p></div></div>
+  <div id="setup" hidden></div>
+  <div id="menus"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="tip" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

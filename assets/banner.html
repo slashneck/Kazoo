@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Source of docs/banner.png and docs/social-preview.png, drawn by tools/make-art.py -->
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1280px; height: 420px; overflow: hidden; position: relative; background: #ff6b35; color: #17120e; font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; }
+  .wall { position: absolute; right: -70px; top: -96px; display: grid; grid-template-columns: repeat(4, 164px); gap: 20px; transform: rotate(-9deg); }
+  .pad { height: 144px; border-radius: 30px; background: var(--c); box-shadow: 0 12px 0 color-mix(in srgb, var(--c) 58%, #000); position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .pad.down { transform: translateY(9px); box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 58%, #000); }
+  .pad.down::before { content: ""; position: absolute; inset: -16px; border-radius: 44px; border: 6px solid var(--c); opacity: .7; }
+  .pad i { width: 8px; border-radius: 8px; background: #17120e; height: var(--h); }
+  .text { position: absolute; left: 76px; top: 50%; transform: translateY(-50%); }
+  h1 { font-size: 148px; line-height: .86; letter-spacing: -.065em; font-weight: 800; color: #fff6e5; margin-left: -7px; }
+  p { font-size: 33px; letter-spacing: -.02em; font-weight: 600; margin-top: 26px; }
+  .horn { position: absolute; width: 190px; left: 428px; top: 8px; }
+  .social { height: 640px; } .social .wall { top: 4px; } .social h1 { font-size: 172px; } .social .horn { top: 70px; left: 490px; } .social p { font-size: 38px; }
+</style>
+<div class="wall"></div>
+<div class="text"><h1>Kazoo</h1><p>Interrupt responsibly.</p></div>
+<script>
+  if (location.search === '?social') document.body.className = 'social';
+  const colors = ['#ffd23f', '#58b4ff', '#fff6e5', '#a98bff', '#4fd69c', '#ff7bac', '#ffd23f', '#58b4ff', '#a98bff', '#fff6e5', '#4fd69c', '#ff7bac', '#58b4ff', '#ffd23f', '#ff7bac', '#4fd69c', '#fff6e5', '#a98bff', '#ffd23f', '#58b4ff'];
+  document.querySelector('.wall').innerHTML = colors.map((c, n) => `<div class="pad${n === 6 || n === 9 ? ' down' : ''}" style="--c:${c}">${[0, 1, 2, 3, 4, 5, 6].map(b => `<i style="--h:${Math.round(14 + 62 * Math.abs(Math.sin(n * 2.3 + b * 1.1)) * Math.sin(Math.PI * (b + 1) / 8))}px"></i>`).join('')}</div>`).join('');
+</script>

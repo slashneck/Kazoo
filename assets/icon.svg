@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- a pad, with a kazoo on it -->
+  <rect x="10" y="22" width="236" height="226" rx="56" fill="#b93a12"/>
+  <rect x="10" y="8" width="236" height="226" rx="56" fill="#ff6b35"/>
+  <g transform="rotate(-24 128 124)">
+    <path d="M40 124c0-19 13-33 32-33h40l104 15c7 1 12 8 12 18s-5 17-12 18l-104 15H72c-19 0-32-14-32-33z" fill="#fff6e5"/>
+    <path d="M40 124c0-19 13-33 32-33h6v66h-6c-19 0-32-14-32-33z" fill="#ffd23f"/>
+    <rect x="100" y="60" width="56" height="44" rx="10" fill="#ffd23f"/>
+    <ellipse cx="128" cy="61" rx="34" ry="13" fill="#fff6e5"/>
+    <ellipse cx="128" cy="61" rx="21" ry="7" fill="#1b1512"/>
+  </g>
+</svg>
