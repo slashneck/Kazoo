@@ -110,7 +110,19 @@ public static class Devices
     /// <summary>The cable with this playback side, or null when it isn't there (anymore).</summary>
     public static CableInfo? Cable(string id) => id.Length == 0 ? null : Cables().FirstOrDefault(c => c.Id == id);
 
-    /// <summary>Names of the programs that have this microphone open right now.</summary>
+    /// <summary>Programs on the virtual mic, programs on another mic, and programs that play into the cable as if it were a speaker.</summary>
+    public static object Connections(CableInfo? cable)
+    {
+        if (cable == null) return new { here = new List<string>(), elsewhere = new List<string>(), speaker = new List<string>() };
+        return new
+        {
+            here = Listeners(cable.MicId),
+            elsewhere = Find(DataFlow.Capture).Where(d => d.Id != cable.MicId).SelectMany(d => Listeners(d.Id)).Distinct().ToList(),
+            speaker = Listeners(cable.Id),
+        };
+    }
+
+    /// <summary>Names of the programs that have this device open right now.</summary>
     public static List<string> Listeners(string micId)
     {
         var names = new List<string>();

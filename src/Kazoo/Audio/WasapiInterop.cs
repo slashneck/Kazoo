@@ -70,6 +70,27 @@ internal static class DeviceNames
     [DllImport("ole32.dll")] private static extern int PropVariantClear(ref PropVariant value);
 }
 
+/// <summary>Windows turns other programs down during a call, by 80 % unless told otherwise.</summary>
+internal static class Ducking
+{
+    public static void OptOut(string deviceId)
+    {
+        var en = (IMMDeviceEnumerator)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"))!)!;
+        en.GetDevice(deviceId, out var device);
+        var iid = typeof(IAudioSessionManager).GUID;
+        device.Activate(ref iid, 23 /* CLSCTX_ALL */, IntPtr.Zero, out object manager);
+        ((IAudioSessionManager)manager).GetAudioSessionControl(IntPtr.Zero, 0, out object session);
+        Marshal.ThrowExceptionForHR(((NAudio.CoreAudioApi.Interfaces.IAudioSessionControl2)session).SetDuckingPreference(true));
+        foreach (object o in new[] { session, manager, device, en }) Marshal.ReleaseComObject(o);
+    }
+}
+
+[ComImport, Guid("BFA971F1-4D5E-40BB-935E-967039BFBEE4"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IAudioSessionManager
+{
+    void GetAudioSessionControl(IntPtr sessionGuid, int flags, [MarshalAs(UnmanagedType.IUnknown)] out object session);
+}
+
 [StructLayout(LayoutKind.Sequential)]
 internal struct PropertyKey
 {

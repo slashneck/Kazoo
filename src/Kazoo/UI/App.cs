@@ -16,7 +16,7 @@ public sealed class App : ApplicationContext
     private static readonly string[] OpenSettings =
     {
         "headphonesId", "micId", "cableId", "sendMic", "autoMic", "hearVolume", "sendVolume", "hearOn", "sendOn", "micVolume", "duckWhileTalking", "catchEnabled", "catchSeconds",
-        "catchSource", "theme", "animations", "padSize", "startWithWindows", "closeToTray", "checkForUpdates", "setupDone",
+        "catchSource", "theme", "animations", "padSize", "startWithWindows", "closeToTray", "checkForUpdates", "setupDone", "filterHint",
     };
     private static readonly Dictionary<string, string> Links = new()
     {
@@ -73,6 +73,7 @@ public sealed class App : ApplicationContext
         }, null, 100, 50);
         _ = Task.Run(() =>
         {
+            CableSetup.RenameOld(_settings);
             _engine.Configure();
             ClipCache.Preload(_library.Read(d => d.Boards.SelectMany(b => b.Pads).OrderBy(p => p.Hotkey == null).ThenByDescending(p => p.Plays)
                 .SelectMany(p => p.Takes).Select(t => (t.File, t.Duration)).ToList()));
@@ -535,8 +536,8 @@ public sealed class App : ApplicationContext
                 });
             case "listeners":
             {
-                string mic = _engine.Cable?.MicId ?? "";
-                return await Task.Run(() => Devices.Listeners(mic));
+                var cable = _engine.Cable;
+                return await Task.Run(() => Devices.Connections(cable));
             }
             case "mic.want":
             {

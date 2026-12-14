@@ -59,6 +59,8 @@ public sealed class Settings
     public bool StartWithWindows { get; set; }
     public bool CloseToTray { get; set; }
     public bool TrayHintShown { get; set; }
+    /// <summary>Says once per start that Discord's noise suppression damages sounds.</summary>
+    public bool FilterHint { get; set; } = true;
     public bool CheckForUpdates { get; set; } = true;
     public bool SetupDone { get; set; }
     public int[]? Window { get; set; }

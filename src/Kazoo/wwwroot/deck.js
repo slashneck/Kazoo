@@ -2,7 +2,8 @@
 
 import { $, ask, html, i } from './core.js';
 import { quiet, run, state } from './app.js';
-import { openSetup } from './setup.js';
+import { openSetup, setupOpen } from './setup.js';
+import { toast } from './overlays.js';
 
 const twists = { chipmunk: 'Chipmunk', slowed: 'Slowed', reverse: 'Reverse', underwater: 'Underwater', cave: 'Cave', phone: 'Phone', fried: 'Fried' };
 const knobs = [];
@@ -86,9 +87,27 @@ function knob({ name, color, volume, on, level, tip, tips, words, base }) {
 }
 
 async function checkListeners() {
-  if (document.hidden || !state.devices.cableRunning) { state.listeners = []; refreshFlow(); return; }
-  state.listeners = await ask('listeners').catch(() => []);
+  if (document.hidden || !state.devices.cableRunning) { state.listeners = []; state.astray = null; refreshFlow(); return; }
+  await findListeners();
   refreshFlow();
+  hintAtFilters();
+}
+
+let hinted = false;
+
+/** Kazoo can't see or change these switches, so it says it once per start, when a call begins. */
+function hintAtFilters() {
+  if (hinted || !state.settings.filterHint || setupOpen() || state.astray || !state.listeners.some(isDiscord)) return;
+  hinted = true;
+  toast('Noise Suppression and Krisp in Discord make sounds muffled or cut them off. Turn them off while you use Kazoo.',
+    { text: 'OK', run: () => {} }, { stay: true, second: { text: "Don't show again", run: () => quiet(run('settings.set', { filterHint: false })) } });
+}
+
+/** Who is on the virtual mic, and whether Discord is on the wrong mic or speaker. */
+export async function findListeners() {
+  const now = await ask('listeners').catch(() => null);
+  state.listeners = now?.here ?? [];
+  state.astray = now?.speaker.some(isDiscord) ? 'speaker' : !now?.here.some(isDiscord) && now?.elsewhere.some(isDiscord) ? 'mic' : null;
 }
 
 const isDiscord = name => /discord|vesktop|vencord|legcord/i.test(name);
@@ -110,10 +129,12 @@ export function refreshDeck() {
 function refreshFlow() {
   const flow = $('#flow'), who = listenerName(), up = !!state.devices.cableRunning;
   flow.classList.toggle('broken', !up);
-  $('b', flow).textContent = !up ? 'Not connected' : who ?? 'Ready';
-  $('small', flow).textContent = !up ? 'Connect Discord' : who ? 'is listening' : 'Join a call';
+  const astray = up && state.astray;
+  flow.classList.toggle('astray', !!astray);
+  $('b', flow).textContent = !up ? 'Not connected' : astray ? 'Discord' : who ?? 'Ready';
+  $('small', flow).textContent = !up ? 'Connect Discord' : astray ? `is on the wrong ${astray}` : who ? 'is listening' : 'Join a call';
   $('.flow-mic', flow).textContent = state.settings.sendMic ? 'Your mic' : 'Mic is off';
-  flow.dataset.tip = !up ? 'Only you hear your sounds. Click to set up Discord.' : who ? `${who} hears your mic and your sounds` : 'Discord shows up here once you are in a call';
+  flow.dataset.tip = !up ? 'Only you hear your sounds. Click to set up Discord.' : astray ? 'Click to see what to change in Discord.' : who ? `${who} hears your mic and your sounds` : 'Discord shows up here once you are in a call';
 }
 
 let micLevel = 0, soundLevel = 0, spread = 0, colors, colorsFor;

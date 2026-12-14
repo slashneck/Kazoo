@@ -19,7 +19,7 @@ public static class CableSetup
     private const string Url = "https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip";
     private const string Sha256 = "BC44E8974191A5A2427D6C979E2DAB08DBB09925F3F435DFA2F0BA3E45B6EB90";
     private const int CancelledByUser = 1223;
-    private const string MicName = "Kazoo Mic";
+    private const string MicName = "Kazoo Mic", FeedName = "Kazoo internal, do not pick";
 
     /// <returns>ready, restart (installed, but Windows shows it after a restart) or cancelled.</returns>
     public static async Task<string> Install(Action<string> report)
@@ -117,6 +117,12 @@ public static class CableSetup
         return gone ? "removed" : "restart";
     }
 
+    /// <summary>Version 1.0.0 called the playback side "Kazoo Feed", which people took for a second mic or a speaker.</summary>
+    public static void RenameOld(Settings settings)
+    {
+        if (MicSwitch.Allowed && settings.OwnsCable && Devices.OwnCable() is { } cable && !cable.Name.StartsWith(FeedName)) Tidy(true);
+    }
+
     /// <summary>
     /// Leaves one clearly named mic instead of three devices nobody can tell apart. Only for a cable that Kazoo installed;
     /// one that was there before may be in use for something else.
@@ -127,7 +133,7 @@ public static class CableSetup
         {
             if (Devices.OwnCable() is not { } cable) return;
             DefaultDevices.Rename(cable.MicId, on ? MicName : "CABLE Output");
-            DefaultDevices.Rename(cable.Id, on ? "Kazoo Feed" : "CABLE Input");
+            DefaultDevices.Rename(cable.Id, on ? FeedName : "CABLE Input");
             foreach (string extra in Devices.ExtraCableInputs(active: on)) DefaultDevices.Show(extra, !on);
             foreach (string id in new[] { cable.Id, cable.MicId }) Devices.Forget(id);
         }
@@ -229,6 +235,24 @@ public sealed class MicSwitch
 
     /// <summary>The mic that was the default before Kazoo took over.</summary>
     public string? RealMic => _settings().RealMics?.FirstOrDefault(id => id != null);
+
+    /// <summary>
+    /// Windows can make the cable the speaker for calls when it is installed. The others would then come back through your
+    /// own mic, and Discord's echo cancellation cuts your voice to pieces.
+    /// </summary>
+    public static void KeepOffSpeakers(string cable, string? headphones)
+    {
+        if (!Allowed || headphones == null) return;
+        try
+        {
+            var now = DefaultDevices.Get(DataFlow.Render);
+            if (!now.Contains(cable)) return;
+            string real = now.FirstOrDefault(id => id != null && id != cable) ?? headphones;
+            DefaultDevices.Set(now.Select(id => id == cable ? real : null).ToArray());
+            Log.Info("The cable was the Windows speaker, the real one is back");
+        }
+        catch (Exception ex) { Log.Warn($"Checking the default speaker failed: {ex.Message}"); }
+    }
 
     /// <param name="cableMic">The microphone side of the cable while it runs, else null.</param>
     public void Apply(string? cableMic)

@@ -129,7 +129,7 @@
 .flow-mic { top: 5px; } .flow-sounds { bottom: 5px; }
 #flow .flow-end { left: auto; right: 10px; top: 50%; translate: 0 -50%; width: 112px; line-height: 1.25; }
 .flow-end b { display: block; color: var(--text); font-size: 13px; } .flow-end small { font-size: 12px; color: var(--text-2); display: block; }
-#flow.broken .flow-end b { color: var(--warn); }
+#flow.broken .flow-end b, #flow.astray .flow-end small { color: var(--warn); }
 .twists { flex: 0 1 380px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-content: center; min-width: 0; max-height: 76px; overflow: hidden; }
 .twist { height: 32px; padding: 0 13px; border-radius: 9px; background: var(--surface); color: var(--text-2); font-size: 13px; font-weight: 600; transition: background .15s, color .15s, transform .15s var(--spring); }
 .twist:hover { color: var(--text); background: var(--surface-2); }
@@ -232,7 +232,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.2); }
 #toasts { position: fixed; left: 50%; bottom: 112px; translate: -50% 0; display: grid; gap: 8px; justify-items: center; z-index: 70; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 14px; max-width: 560px; padding: 11px 16px; border-radius: 12px; background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow); animation: rise .35s var(--spring); transition: opacity .25s, transform .25s; }
 .toast.bad { background: var(--danger); color: var(--ink); } [data-theme="light"] .toast.bad { color: #fff; }
-.toast.out { opacity: 0; transform: translateY(10px); } .toast button { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.toast.out { opacity: 0; transform: translateY(10px); } .toast button { flex: none; white-space: nowrap; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 #tip { position: fixed; z-index: 80; padding: 6px 10px; border-radius: 8px; background: var(--primary); color: var(--on-primary); font-size: 12.5px; pointer-events: none; max-width: 260px; }
 #drop { position: fixed; inset: 0; z-index: 65; background: color-mix(in srgb, var(--tangerine) 94%, transparent); color: var(--ink); display: grid; place-items: center; text-align: center; animation: fade .15s; }

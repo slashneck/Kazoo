@@ -30,14 +30,14 @@ internal sealed class Bus : ISampleProvider, IDisposable
     private readonly object _gate = new();
     private readonly List<VoicePlayer> _players = new();
     private readonly Limiter _limiter = new();
-    private WasapiOut? _out;
-    private MMDevice? _device;
+    private Output? _out;
     private CancellationTokenSource? _silent;
-    private float[] _mix = new float[4096];
 
     public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(Clip.Rate, 2);
     public string? DeviceId { get; private set; }
     public bool Running { get; private set; }
+    /// <summary>Left out when something records the PC's sound, like a stream share.</summary>
+    public bool Hidden { get; private set; }
     public float Volume { get; set; } = 1;
     public float Level { get; private set; }
     /// <summary>Multiplied onto the sounds, for keeping them down while you talk.</summary>
@@ -48,11 +48,12 @@ internal sealed class Bus : ISampleProvider, IDisposable
 
     public Bus(string name) => _name = name;
 
-    public void Start(string? deviceId)
+    public void Start(string? deviceId, bool hidden, bool cable = false)
     {
-        if (Running && deviceId == DeviceId) return;
+        if (Running && deviceId == DeviceId && hidden == Hidden) return;
         Stop();
         DeviceId = deviceId;
+        Hidden = hidden;
         if (deviceId == null) return;
         if (AudioEngine.Silent)
         {
@@ -61,17 +62,14 @@ internal sealed class Bus : ISampleProvider, IDisposable
         }
         try
         {
-            using var en = new MMDeviceEnumerator();
-            _device = en.GetDevice(deviceId);
-            var output = new WasapiOut(_device, AudioClientShareMode.Shared, true, 20);
-            output.PlaybackStopped += (_, e) =>
+            var output = new Output(deviceId, this, hidden, cable);
+            output.Failed += ex =>
             {
                 if (output != _out) return; // an old one that was stopped on purpose
-                Log.Warn($"{_name} stopped: {e.Exception?.Message ?? "no reason given"}");
+                Log.Warn($"{_name} stopped: {ex.Message}");
                 Running = false;
                 Failed?.Invoke();
             };
-            output.Init(this);
             _out = output;
             Running = true;
             output.Play();
@@ -114,8 +112,6 @@ internal sealed class Bus : ISampleProvider, IDisposable
         var output = _out;
         _out = null;
         try { output?.Dispose(); } catch { }
-        try { _device?.Dispose(); } catch { }
-        _device = null;
         lock (_gate)
         {
             foreach (var p in _players) p.Stop();
@@ -144,13 +140,9 @@ internal sealed class Bus : ISampleProvider, IDisposable
         lock (_gate) player.Stop(seconds);
     }
 
-    public int Read(float[] target, int offset, int count)
+    /// <summary>Always fills the buffer from its start.</summary>
+    public int Read(float[] buffer, int offset, int count)
     {
-        if (!AudioEngine.Silent) AudioThread.Raise();
-        // NAudio passes a byte array dressed up as floats, where Array.Clear would only clear a quarter. Mixing happens in
-        // a real one and is copied over at the end.
-        if (_mix.Length < count) _mix = new float[count];
-        var buffer = _mix;
         Array.Clear(buffer, 0, count);
         lock (_gate)
         {
@@ -164,10 +156,7 @@ internal sealed class Bus : ISampleProvider, IDisposable
 
         float peak = 0;
         for (int i = 0; i < count; i++)
-        {
             peak = Math.Max(peak, Math.Abs(buffer[i]));
-            target[offset + i] = buffer[i];
-        }
         Level = Math.Max(peak, Level * 0.85f);
         return count;
     }
@@ -177,11 +166,11 @@ internal sealed class Bus : ISampleProvider, IDisposable
 
 /// <summary>
 /// The microphone, buffered for the cable. Two sound cards drift apart by a few samples every second, so the reading side
-/// runs a touch faster or slower to keep the delay at about 30 ms instead of crackling every few minutes.
+/// runs a touch faster or slower to keep the delay at about 40 ms instead of crackling every few minutes.
 /// </summary>
 internal sealed class MicInput : IDisposable
 {
-    private const int Size = Clip.Rate, Target = 1400;
+    private const int Size = Clip.Rate, Target = 1920;
     private readonly float[] _ring = new float[Size * 2];
     private readonly object _gate = new();
     private WasapiCapture? _capture;
@@ -194,6 +183,8 @@ internal sealed class MicInput : IDisposable
     public string? DeviceId { get; private set; }
     public bool Running { get; private set; }
     public float Level { get; private set; }
+    /// <summary>How often the cushion ran empty. Each one is a gap in your voice.</summary>
+    public int Gaps { get; private set; }
     public event Action? Failed;
 
     public void Start(string? deviceId)
@@ -283,6 +274,7 @@ internal sealed class MicInput : IDisposable
                 long at = (long)_read;
                 if (at + 2 >= _written)
                 {
+                    Gaps++;
                     _primed = false; // ran dry: wait until there is a cushion again
                     return;
                 }

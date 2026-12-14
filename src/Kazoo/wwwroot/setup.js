@@ -2,7 +2,7 @@
 
 import { $, ask, esc, html, i, on } from './core.js';
 import { allPads, board, press, quiet, run, state } from './app.js';
-import { listenerName } from './deck.js';
+import { findListeners, listenerName } from './deck.js';
 import { options } from './settings.js';
 import { problem } from './overlays.js';
 
@@ -109,18 +109,22 @@ function discordPage() {
   const auto = state.settings.autoMic;
   const el = page(`<h1>You're connected</h1><p>Everyone in your call hears your voice and your sounds together. Your real mic comes back by itself when you close Kazoo.</p>
     <div class="big-status wait" id="heard">${i('wait')}<div><b>Waiting for Discord</b><small>Join a voice channel and it shows up here.</small></div></div>
-    <p style="margin:26px 0 14px"><b>Sounds cut off or muffled in Discord?</b></p>
-    <ol class="todo"><li><span>Under Voice & Video, turn <b>Noise Suppression</b> off. It thinks your airhorn is noise. Only Discord itself can change that.</span></li>
+    <p style="margin:26px 0 14px"><b>Sounds muffled or cut off?</b></p>
+    <ol class="todo"><li><span>Under Voice & Video, set <b>Noise Suppression</b> (Krisp) to off while you use Kazoo. It keeps speech and removes the rest, so it damages your sounds. <b>Echo Cancellation</b> and <b>Automatic Gain Control</b> can do the same. Turn them back on when you talk without Kazoo.</span></li>
       <li><span>Keep <b>Input Device</b> on ${auto ? `<b>Default</b>, or pick <span class="device-name">${esc(name)}</span>.` : `<span class="device-name">${esc(name)}</span>.`}</span></li></ol>
     <div class="setup-foot"><button class="button primary" id="done">Start playing</button><span class="grow"><button class="button" id="hear">${i('headphones')}Hear what they hear</button></span></div>`);
   $('#done', el).onclick = close;
   $('#hear', el).onclick = hear;
   const check = async () => {
-    state.listeners = await ask('listeners').catch(() => []);
-    const who = listenerName(), box = $('#heard', el);
-    if (!box || box.classList.contains('good') === !!who) return;
-    box.className = `big-status ${who ? 'good' : 'wait'}`;
-    box.innerHTML = who ? `${i('check')}<div><b>${esc(who)} is listening</b><small>Go press something.</small></div>`
+    await findListeners();
+    const who = listenerName(), box = $('#heard', el), now = state.astray ?? who ?? '';
+    if (!box || box.dataset.now === now) return;
+    box.dataset.now = now;
+    $('h1', el).textContent = state.astray ? 'Almost there' : "You're connected";
+    box.className = `big-status ${who && !state.astray ? 'good' : 'wait'}`;
+    box.innerHTML = state.astray === 'mic' ? `${i('mic')}<div><b>Discord is on another mic</b><small>In Discord under Voice & Video, set Input Device to ${esc(name)}.</small></div>`
+      : state.astray === 'speaker' ? `${i('headphones')}<div><b>Discord plays into the cable</b><small>In Discord under Voice & Video, set Output Device to your headphones. Otherwise people hear themselves.</small></div>`
+      : who ? `${i('check')}<div><b>${esc(who)} is listening</b><small>Go press something.</small></div>`
       : `${i('wait')}<div><b>Waiting for Discord</b><small>Join a voice channel and it shows up here.</small></div>`;
   };
   check();

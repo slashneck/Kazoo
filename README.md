@@ -54,7 +54,9 @@ Click **Set it up for me** once and you're done. Kazoo installs a virtual mic, m
 and makes it the Windows default while Kazoo runs. Discord follows as long as its input device is set to **Default**. When
 you close Kazoo, the mic you had before is the default again.
 
-If sounds are cut off or muffled, turn off **Noise Suppression** in Discord under Voice & Video.
+**Known problem:** Noise Suppression and Krisp in Discord keep speech and remove the rest, so sounds come out muffled or cut
+off. Turn them off under Voice & Video while you use Kazoo, and back on when you talk without it. Echo Cancellation and
+Automatic Gain Control can have the same effect.
 
 The virtual mic is [VB-CABLE](https://vb-audio.com/Cable/) by VB-Audio. It is donationware, all participations are
 welcome. Kazoo downloads it from VB-Audio and leaves one device called "Kazoo Mic" instead of a list of cables. If you

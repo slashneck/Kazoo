@@ -53,6 +53,7 @@ public sealed class AudioEngine : IDisposable
     public string? MicId { get; private set; }
     public bool CableRunning => _send.Running;
     public bool HeadphonesRunning => _hear.Running;
+    internal int MicGaps => _mic.Gaps;
     public bool CatchRunning => _catch.Running;
     public string? CatchProblem => _catch.Problem;
     public string Twist => _twist;
@@ -82,9 +83,13 @@ public sealed class AudioEngine : IDisposable
             ApplyLevels();
             try
             {
-                _hear.Start(Devices.Resolve(DataFlow.Render, s.HeadphonesId));
+                string? headphones = Devices.Resolve(DataFlow.Render, s.HeadphonesId);
                 Cable = Devices.Cable(s.CableId);
-                _send.Start(Cable != null && Cable.Id != _hear.DeviceId ? Cable.Id : null);
+                bool cable = Cable != null && Cable.Id != headphones;
+                // The others get your sounds through the mic already. From your headphones they'd hear them a second time.
+                _hear.Start(headphones, hidden: cable);
+                _send.Start(cable ? Cable!.Id : null, hidden: true, cable: true);
+                if (cable && s.OwnsCable) MicSwitch.KeepOffSpeakers(Cable!.Id, headphones);
                 _micSwitch.Apply(_send.Running ? Cable?.MicId : null);
                 MicId = Devices.Resolve(DataFlow.Capture, s.MicId.Length > 0 ? s.MicId : _micSwitch.RealMic ?? "");
                 _mic.Start((_send.Running && s.SendMic || Volatile.Read(ref _micWanted) > 0) && !Silent ? MicId : null);

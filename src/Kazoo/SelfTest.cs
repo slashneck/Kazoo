@@ -25,6 +25,78 @@ internal static class SelfTest
         return _failed;
     }
 
+    /// <summary>Opens the cable a few times like a start of Kazoo does, sends a quiet tone and shows how far it gets. Short and light.</summary>
+    public static int Call(string report, int rounds)
+    {
+        try
+        {
+            var cable = Audio.Devices.OwnCable()!;
+            string file = Library.NewId() + ".wav";
+            Decoder.SaveWav(Path.Combine(AppPaths.SoundsDir, file), Tone(997, 6, 0.2).Data);
+            var pad = new Pad { Level = false, Takes = { Library.Measure(file, false) } };
+            for (int round = 1; round <= rounds; round++)
+            {
+                var settings = new Settings { CableId = cable.Id, HearOn = false, HearVolume = 0, SendVolume = 1, MicVolume = 0 };
+                using var engine = new AudioEngine(() => settings);
+                engine.Configure();
+                using var en = new NAudio.CoreAudioApi.MMDeviceEnumerator();
+                using var feed = en.GetDevice(cable.Id);
+                using var mic = en.GetDevice(cable.MicId);
+                var heard = new List<float>(Clip.Rate * 8);
+                using var capture = new NAudio.CoreAudioApi.WasapiCapture(mic, true, 100) { WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(Clip.Rate, 2) };
+                capture.DataAvailable += (_, e) => { for (int i = 0; i + 8 <= e.BytesRecorded; i += 8) heard.Add(BitConverter.ToSingle(e.Buffer, i)); };
+                capture.StartRecording();
+                Thread.Sleep(500);
+                engine.Press(pad);
+                Thread.Sleep(3000);
+                float feedPeak = feed.AudioMeterInformation.MasterPeakValue, micPeak = mic.AudioMeterInformation.MasterPeakValue;
+                string sessions = "";
+                var list = feed.AudioSessionManager.Sessions;
+                for (int i = 0; i < list.Count; i++)
+                    if (list[i].GetProcessID == Environment.ProcessId) sessions += $" [{list[i].State.ToString()[17..]} volume {list[i].SimpleAudioVolume.Volume:0.00} muted {list[i].SimpleAudioVolume.Mute} peak {list[i].AudioMeterInformation.MasterPeakValue:0.000}]";
+                capture.StopRecording();
+                var late = heard.Skip(Clip.Rate * 2).ToArray();
+                int gaps = 0;
+                for (int i = 1; i < late.Length; i++) if (Math.Abs(late[i] - late[i - 1]) > 0.029f || late[i] == 0 && late[i - 1] == 0) gaps++;
+                float got = late.Select(Math.Abs).DefaultIfEmpty().Max();
+                Check($"round {round}", got is > 0.19f and < 0.21f && gaps == 0, $"mixed {engine.Frame().Send:0.000}, program {sessions}, feed {feedPeak:0.000}, mic {micPeak:0.000}, recorded {got:0.000}, {gaps} bad samples");
+            }
+        }
+        catch (Exception ex) { Check("no crash", false, ex.ToString()); }
+        File.WriteAllLines(report, Out);
+        return _failed;
+    }
+
+    /// <summary>Mixes every sound of a library without a sound card and compares the result with the sound itself.</summary>
+    public static int Quality(string report, string folder)
+    {
+        foreach (string path in Directory.GetFiles(folder))
+        {
+            var clip = Decoder.Decode(path);
+            var bus = new Bus("test") { Volume = 0.8f };
+            float gain = (float)Math.Pow(10, Loudness.LevelingGain(clip, 0, clip.Frames) / 20);
+            bus.Add(new VoicePlayer(new PlaySpec(clip, 0, clip.Frames, gain, 1, 0, 0, false), "", 0));
+            var buffer = new float[960];
+            double signal = 0, error = 0;
+            int limited = 0;
+            for (int at = 0; at + 480 < clip.Frames - 2000; at += 480)
+            {
+                bus.Read(buffer, 0, 960);
+                for (int i = 0; i < 960; i++)
+                {
+                    double want = clip.Data[at * 2 + i] / 32768.0 * gain * 0.8;
+                    if (Math.Abs(want) > 0.95) limited++;
+                    signal += want * want;
+                    error += (want - buffer[i]) * (want - buffer[i]);
+                }
+            }
+            double db = 10 * Math.Log10(signal / Math.Max(1e-20, error));
+            Check(Path.GetFileName(path), db > 60 || limited > 0, $"{clip.Frames / (double)Clip.Rate:0.0} s, difference {(db > 150 ? "none" : $"{-db:0} dB")}, {limited} samples at the limit");
+        }
+        File.WriteAllLines(report, Out);
+        return _failed;
+    }
+
     /// <summary>Decodes every file in a folder. They are expected to hold a 1000 Hz tone.</summary>
     public static int Files(string report, string folder)
     {
@@ -154,7 +226,7 @@ internal static class SelfTest
             var heard = new List<float>();
             using var loopback = new WasapiLoopbackCapture(device);
             loopback.DataAvailable += (_, e) => { for (int i = 0; i + 4 <= e.BytesRecorded; i += 8) heard.Add(BitConverter.ToSingle(e.Buffer, i)); };
-            bus.Start(output.Id);
+            bus.Start(output.Id, hidden: false);
             loopback.StartRecording();
             Thread.Sleep(1000);
             var tone = Tone(440, 15, 0.25);

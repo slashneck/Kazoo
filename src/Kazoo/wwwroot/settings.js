@@ -51,6 +51,7 @@ function render() {
     </section>
     <section><h2>Discord</h2>
       ${row('Virtual mic', '<span id="cableText"></span>', '<button class="button small" id="connect"></button>')}
+      <p class="note warn" style="margin:2px 0 18px">Noise Suppression and Krisp in Discord make sounds muffled or cut them off. Turn them off under Voice & Video while you use Kazoo, and back on when you talk without it.</p>
       ${toggle('autoMic', 'Discord finds it by itself', 'Makes the virtual mic the Windows default while Kazoo runs, so any app on the default input hears your voice and your sounds. Your real mic comes back when Kazoo closes.')}
       ${toggle('sendMic', 'Send my mic along', 'Leave this on. Otherwise people in the call only hear your sounds, not you.')}
       ${toggle('duckWhileTalking', 'Sounds step back when I talk', 'Turns them down while you speak, so people still understand you.')}
