@@ -36,6 +36,19 @@ internal static class SelfTest
                 Check(Path.GetFileName(path), clip.Data.Length > Clip.Rate && Share(clip.Data, 1000) > 0.1, $"{clip.Data.Length / 2.0 / Clip.Rate:0.000} s, {Share(clip.Data, 1000):0.000}");
             }
             catch (Exception ex) { Check(Path.GetFileName(path), false, ex.Message); }
+            if (!path.EndsWith(".mp3")) continue;
+
+            // the same file the way Discover plays it, in small pieces
+            var whole = Decoder.Decode(path);
+            var sound = new IncomingSound(3, Path.Combine(AppPaths.LocalDataDir, "incoming.mp3"),
+                _ => Task.FromResult(new HttpResponseMessage { Content = new StreamContent(File.OpenRead(path)) }), _ => { });
+            sound.File.GetAwaiter().GetResult();
+            var data = sound.Clip.Data.Skip(Clip.Rate / 5 * 2).Take(Clip.Rate * 5).ToArray();
+            int jump = 0, allowed = 0; // a click is a bigger step than the tone ever makes
+            for (int i = 2; i < data.Length; i++) jump = Math.Max(jump, Math.Abs(data[i] - data[i - 2]));
+            for (int i = Clip.Rate; i < Clip.Rate * 4; i++) allowed = Math.Max(allowed, Math.Abs(whole.Data[i] - whole.Data[i - 2]));
+            Check("  while it downloads", Math.Abs(Share(data, 1000) - Share(whole.Data.Skip(Clip.Rate).Take(Clip.Rate * 3).ToArray(), 1000)) < 0.01 && jump < allowed * 1.1,
+                $"{Share(data, 1000):0.000}, biggest step {jump} of {allowed}");
         }
         File.WriteAllLines(report, Out);
         return _failed;

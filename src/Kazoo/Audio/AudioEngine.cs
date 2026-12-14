@@ -146,6 +146,15 @@ public sealed class AudioEngine : IDisposable
         return true;
     }
 
+    /// <summary>Plays a sound from Discover for you alone, also while the rest of it is still arriving.</summary>
+    public void Listen(string name, IncomingSound sound, double seconds)
+    {
+        Stop(v => v.Pad.StartsWith("find:", StringComparison.Ordinal), 0.03);
+        var (start, levelDb) = sound.Opening();
+        int end = Math.Clamp((int)(seconds * Clip.Rate), start + 1, sound.Clip.Frames);
+        Play(name, 0, new PlaySpec(sound.Clip, start, end, (float)Math.Pow(10, levelDb / 20), 1, 0, 0, false), onlyMe: true);
+    }
+
     public void Release(Pad pad)
     {
         if (pad.Mode == "hold") StopPad(pad.Id);

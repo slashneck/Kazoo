@@ -27,13 +27,16 @@ route and no server slots or Nitro to think about.
 
 ## Features
 
-**Your sounds, your way.** Drop in MP3, WAV, OGG, Opus, FLAC, M4A or the audio of a video. Trim it, give it a color and an
+**Your sounds, your way.** From one-second memes to whole songs up to ten minutes. Drop in MP3, WAV, OGG, Opus, FLAC, M4A or the audio of a video. Trim it, give it a color and an
 emoji or a picture, and sort everything into boards. A pad can restart, layer, toggle, loop or play only while you hold
 it, and it can hold several takes, so the same joke doesn't sound the same twice.
 
 **Catch what just happened.** Switch Catch on and Kazoo remembers the last seconds of your PC or only of Discord. Your
 friend said something legendary? Press the hotkey and it's a pad. (Needs
 Windows 11.)
+
+**Discover.** Search thousands of free sounds and songs without leaving Kazoo, listen to them and add them with one click.
+They come from Freesound and Jamendo through [Openverse](https://openverse.org), and Kazoo remembers who made them.
 
 **Twists.** Chipmunk, slowed, reverse, underwater, cave, phone and fried, live on any sound.
 
@@ -81,9 +84,9 @@ sounds and settings where they are.
 
 ## Privacy
 
-Everything stays on your PC. There is no account, no telemetry and no upload. Kazoo goes online for two things: it asks
-GitHub whether a new version exists, which you can switch off in Settings, and it downloads VB-CABLE from VB-Audio when you
-set up the virtual mic. Catch is off until you switch it on, and it keeps its few seconds in memory only.
+Everything stays on your PC. There is no account, no telemetry and no upload. Kazoo goes online for three things: it asks
+GitHub whether a new version exists, which you can switch off in Settings, it downloads VB-CABLE from VB-Audio when you
+set up the virtual mic, and it asks Openverse when you search in Discover, then gets the sounds you pick from their site. Catch is off until you switch it on, and it keeps its few seconds in memory only.
 
 Please ask before you record people.
 

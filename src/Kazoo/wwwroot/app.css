@@ -239,6 +239,41 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.2); }
 #drop > div { pointer-events: none; display: grid; justify-items: center; } #drop .i svg { width: 64px; height: 64px; animation: bounce .7s ease-in-out infinite alternate; } #drop b { font: 800 46px/1.1 var(--display); letter-spacing: -.04em; }
 @keyframes bounce { to { transform: translateY(12px); } } @keyframes fade { from { opacity: 0; } }
 
+/* ---------- discover ---------- */
+#discoverView { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+#discoverView h1 { font: 700 24px/1.2 var(--display); letter-spacing: -.025em; margin-right: auto; }
+.tabs { display: flex; padding: 3px; border-radius: 11px; background: var(--bg); border: 1px solid var(--line); flex: none; }
+.tabs button { height: 30px; padding: 0 14px; border-radius: 8px; font-weight: 600; font-size: 13px; color: var(--text-2); transition: background .15s, color .15s; }
+.tabs button:hover { color: var(--text); } .tabs button.on { background: var(--surface-2); color: var(--text); }
+.search.wide { flex: 0 1 300px; width: 300px; }
+.find-scroll { flex: 1; overflow-y: auto; padding: 6px 22px 26px; min-height: 0; }
+.find-intro { color: var(--text-2); margin-bottom: 18px; } .find-note { margin-top: 24px; }
+.ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 14px; }
+.idea { display: flex; flex-direction: column; justify-content: space-between; height: 104px; padding: 14px 15px; border-radius: 16px; background: var(--c); color: var(--ink); box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 62%, #000); transition: transform .28s var(--spring), box-shadow .28s var(--spring); animation: pop .45s var(--spring) backwards; animation-delay: calc(var(--n) * 24ms); }
+.idea span { font: 27px/1 "Segoe UI Emoji"; transition: transform .25s var(--spring); transform-origin: 0 100%; } .idea b { font-size: 15px; }
+.idea:hover span { transform: scale(1.22) rotate(-7deg); }
+.idea:active { transform: translateY(5px); box-shadow: 0 1px 0 color-mix(in srgb, var(--c) 62%, #000); transition: none; }
+.found-list { display: grid; gap: 6px; }
+.found { position: relative; display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 9px 12px 9px 10px; border-radius: 14px; background: var(--pad); overflow: hidden; animation: rise .3s var(--ease) backwards; animation-delay: calc(var(--n, 0) * 18ms); }
+[data-theme="light"] .found { box-shadow: inset 0 0 0 1px var(--line); }
+.found:hover { background: var(--pad-hover); }
+.found-play { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--c); color: var(--ink); flex: none; transition: transform .2s var(--spring); }
+.found-play:hover { transform: scale(1.07); } .found-play:active { transform: scale(.93); }
+.found-play .i { grid-area: 1 / 1; opacity: 0; } .found-play .i:not(:last-child) svg { fill: currentColor; }
+.found:not(.on, .loading) .i:nth-child(1), .found.on .found-play .i:nth-child(2), .found.loading .found-play .i:nth-child(3) { opacity: 1; }
+.found.loading .found-play svg, .found-add:disabled svg { animation: turn 1s linear infinite; }
+.found .grow b, .found .grow small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.found .grow b { font-weight: 600; } .found .grow small { font-size: 12.5px; color: var(--text-2); } .found small .link { color: inherit; }
+.found-time { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; flex: none; }
+.found-add { min-width: 92px; } .found-add .i svg { width: 15px; height: 15px; }
+.found-add.done { background: none; color: var(--mint); } [data-theme="light"] .found-add.done { color: #14774c; }
+.found-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--c); transform: scaleX(var(--p, 0)); transform-origin: left; opacity: 0; transition: opacity .2s; } .found.on .found-bar { opacity: 1; }
+.found::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in srgb, var(--c) 34%, transparent); transform: scaleX(var(--b, 0)); transform-origin: left; opacity: 0; transition: opacity .2s, transform .2s linear; }
+.found.on::after, .found.loading::after, .found:has(.found-add:disabled)::after { opacity: 1; } .found-bar { z-index: 1; }
+.found.waiting { animation: blink 1.4s infinite; } .found.waiting i { width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); } .found.waiting span { width: 38%; height: 12px; border-radius: 6px; background: var(--surface-2); }
+.found-more { display: grid; place-items: center; margin-top: 16px; }
+.found-none { text-align: center; padding: 11vh 20px; } .found-none h2 { font: 700 24px/1.2 var(--display); letter-spacing: -.03em; margin-bottom: 8px; } .found-none p { color: var(--text-2); max-width: 420px; margin: 0 auto 20px; }
+
 /* ---------- settings ---------- */
 #settingsView { overflow-y: auto; }
 .settings { width: 100%; max-width: 720px; padding: 22px 32px 60px; }

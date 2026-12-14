@@ -33,6 +33,7 @@ public sealed class Pad
     public string Mode { get; set; } = "restart"; // restart | layer | toggle | loop | hold
     public int Plays { get; set; }
     public List<Take> Takes { get; set; } = new();
+    public Credit? Credit { get; set; }
 }
 
 public sealed class Board
@@ -306,7 +307,7 @@ public sealed class Library : IDisposable
         var result = new Board { Name = Short(source.Name, 40, "Imported") };
         foreach (var from in (source.Pads ?? new()).Take(500))
         {
-            var pad = new Pad { Name = Short(from.Name, 60, "Sound") };
+            var pad = new Pad { Name = Short(from.Name, 60, "Sound"), Credit = Discover.Clean(from.Credit) };
             ApplyStyle(pad, from.Emoji, from.Color, from.Mode, from.Volume, from.Level, from.Speed, from.FadeIn, from.FadeOut);
             foreach (var t in (from.Takes ?? new()).Take(20))
             {

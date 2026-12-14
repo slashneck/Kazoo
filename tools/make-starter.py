@@ -219,6 +219,15 @@ def applause():
     return room(out * shape, 0.5, 0.25)
 
 
+def boom():
+    n = t(1.5)
+    fall = 46 + 70 * np.exp(-n / 0.045)
+    body = np.tanh(np.sin(phase(fall)) * 3.2) * np.exp(-n / 0.42)
+    thud = low(noise(1.5), 420) * np.exp(-n / 0.05) * 2.2
+    knock = np.sin(phase(150 + 260 * np.exp(-n / 0.02))) * np.exp(-n / 0.06)
+    return room((body + thud + 0.8 * knock) * env(len(n), 0.001, release=0.1), 2.2, 0.34)
+
+
 SOUNDS = [
     ('airhorn', 'Airhorn', '📯', 'tangerine', airhorn),
     ('rimshot', 'Ba dum tss', '🥁', 'lemon', rimshot),
@@ -232,6 +241,7 @@ SOUNDS = [
     ('applause', 'Applause', '👏', 'lemon', applause),
     ('scratch', 'Record scratch', '💿', 'grape', scratch),
     ('boing', 'Boing', '🤸', 'sky', boing),
+    ('boom', 'Boom', '💥', 'tangerine', boom),
 ]
 
 if __name__ == '__main__':

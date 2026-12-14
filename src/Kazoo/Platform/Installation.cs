@@ -80,17 +80,6 @@ public static class Installation
         }
         try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, throwOnMissingSubKey: false); } catch { }
 
-        // This exe and the libraries it has loaded can't be deleted while it runs. Those go last.
-        var inUse = new List<string>();
-        foreach (string rel in Updater.ReadManifest(installDir).Append(Updater.ManifestName))
-        {
-            string path = Path.Combine(installDir, rel);
-            try { File.Delete(path); }
-            catch (DirectoryNotFoundException) { }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { inUse.Add(path); }
-        }
-        Updater.RemoveEmptyFolders(installDir);
-
         // Caches only (the WebView profile, downloads). Settings live in the roaming folder and stay.
         try { Directory.Delete(AppPaths.LocalDataDir, recursive: true); } catch { }
 
@@ -101,18 +90,25 @@ public static class Installation
             _ => "",
         }, "OK", null);
 
-        DeleteAfterExit(installDir, inUse);
+        DeleteAfterExit(installDir);
         return 0;
     }
 
-    /// <summary>A short-lived script waits until this program has ended, then removes the rest and itself. Folders only go when they are empty.</summary>
-    private static void DeleteAfterExit(string installDir, List<string> files)
+    /// <summary>
+    /// A program can't delete itself or the libraries it uses. A short-lived script waits until this one has ended, then
+    /// removes what the file list names, and itself. Folders only go when they are empty.
+    /// </summary>
+    private static void DeleteAfterExit(string installDir)
     {
+        var files = Updater.ReadManifest(installDir).Append(Updater.ManifestName).Select(f => Path.Combine(installDir, f)).ToList();
+        var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { installDir };
+        foreach (string file in files)
+            for (string? d = Path.GetDirectoryName(file); d != null && d.Length > installDir.Length; d = Path.GetDirectoryName(d)) folders.Add(d);
         static string Quote(string path) => "\"" + path.Replace("%", "%%") + "\"";
         var lines = new List<string> { "@echo off", "chcp 65001 >nul", "cd /d \"%TEMP%\"", "set tries=0", ":again", "ping 127.0.0.1 -n 2 >nul", "set /a tries+=1" };
         lines.AddRange(files.Select(f => $"del /f /q {Quote(f)} 2>nul"));
         lines.Add($"if exist {Quote(Path.Combine(installDir, "Kazoo.exe"))} if %tries% lss 20 goto again");
-        lines.AddRange(files.Select(f => Path.GetDirectoryName(f)!).Append(installDir).Distinct().OrderByDescending(d => d.Length).Select(d => $"rd {Quote(d)} 2>nul"));
+        lines.AddRange(folders.OrderByDescending(d => d.Length).Select(d => $"rd {Quote(d)} 2>nul"));
         lines.Add("(goto) 2>nul & del \"%~f0\"");
         string script = Path.Combine(Path.GetTempPath(), $"kazoo-uninstall-{Environment.ProcessId}.cmd");
         File.WriteAllText(script, string.Join("\r\n", lines) + "\r\n", new System.Text.UTF8Encoding(false));

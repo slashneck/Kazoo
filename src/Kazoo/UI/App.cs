@@ -22,6 +22,7 @@ public sealed class App : ApplicationContext
     {
         ["github"] = Updater.RepoUrl,
         ["releases"] = Updater.RepoUrl + "/releases",
+        ["openverse"] = "https://openverse.org",
         ["vbcable"] = "https://vb-audio.com/Cable/",
         ["vbdonate"] = "https://vb-cable.com",
         ["license"] = "https://www.gnu.org/licenses/gpl-3.0.html",
@@ -38,6 +39,8 @@ public sealed class App : ApplicationContext
     private readonly System.Threading.Timer _talkTimer;
     private readonly Dictionary<string, (int Index, Board Board)> _deletedBoards = new();
     private volatile Settings _settings = Settings.Load();
+    private readonly Discover _discover = new();
+    private string _wanted = ""; // the last sound picked in Discover. A slow download must not play over it.
     private MainWindow? _window;
     private QuickWindow? _quick;
     private string? _openPad;
@@ -56,6 +59,7 @@ public sealed class App : ApplicationContext
 
         _engine = new AudioEngine(() => _settings);
         _engine.DevicesChanged += () => Tell("devices", DeviceStatus());
+        _discover.Progress += (id, p) => Tell("arriving", new { id, p });
         _talk = new PushToTalk(_hotkeys.IsHeld);
         _engine.Sending += () =>
         {
@@ -501,6 +505,27 @@ public sealed class App : ApplicationContext
             }
             case "catch": return await Task.Run(() => CatchNow(fromHotkey: false));
 
+            // sounds from the web
+            case "discover.search": return await _discover.Search(Str("text"), Flag("songs"), (int)Num("page"));
+            case "discover.play":
+            {
+                string id = Str("id");
+                if (_wanted.Length > 0 && _wanted != id) _discover.Forget(_wanted);
+                _wanted = id;
+                if (id.Length == 0) return null;
+                var (sound, file) = _discover.Load(id);
+                try { await file.Ready; }
+                catch (OperationCanceledException) { return null; } // something else was picked
+                if (_wanted == id) await Task.Run(() => _engine.Listen("find:" + id, file, sound.Seconds));
+                return null;
+            }
+            case "discover.add":
+            {
+                var pad = await _discover.Add(_library, Str("board"), Str("id"));
+                TellLibrary();
+                return pad.Id;
+            }
+
             // devices
             case "devices":
                 return await Task.Run(() => new
@@ -552,6 +577,10 @@ public sealed class App : ApplicationContext
             case "update.install": _updates.Install(); return null;
             case "open":
                 if (Links.TryGetValue(Str("link"), out string? url)) Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+                else if (Str("link") == "credit" && Discover.Clean(new Credit { Page = Str("page") }) is { Page.Length: > 0 } credit)
+                    Process.Start(new ProcessStartInfo(credit.Page) { UseShellExecute = true });
+                else if (Str("link") == "memes")
+                    Process.Start(new ProcessStartInfo("https://www.myinstants.com/en/search/?name=" + Uri.EscapeDataString(Str("text"))) { UseShellExecute = true });
                 else if (Str("link") == "data") Process.Start(new ProcessStartInfo(AppPaths.DataDir) { UseShellExecute = true });
                 return null;
             case "quick.close": _quick?.Dismiss(); return null;
@@ -694,6 +723,7 @@ public sealed class App : ApplicationContext
             _library.Dispose();
             _quick?.Dispose();
             _tray.Dispose();
+            _discover.Dispose();
             _showSignal.Dispose();
             _quitSignal.Dispose();
         }

@@ -70,5 +70,11 @@
     "name": "Boing",
     "emoji": "🤸",
     "color": "sky"
+  },
+  {
+    "file": "boom.wav",
+    "name": "Boom",
+    "emoji": "💥",
+    "color": "tangerine"
   }
 ]

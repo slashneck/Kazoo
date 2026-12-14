@@ -1,7 +1,7 @@
 // The settings tab.
 
 import { $, $$, ask, esc, html, i, logo } from './core.js';
-import { leaveBoardView, quiet, run, state } from './app.js';
+import { quiet, run, showView, state } from './app.js';
 import { fill, hotkeyField } from './editor.js';
 import { openSetup } from './setup.js';
 
@@ -22,7 +22,7 @@ const toggle = (key, title, note) => `<label class="set toggle-row"><span class=
 const range = (key, min, max, step) => `<input type="range" data-set="${key}" min="${min}" max="${max}" step="${step}" aria-label="${key}">`;
 
 export async function showSettings(section) {
-  leaveBoardView();
+  showView('settings');
   render();
   view.scrollTop = 0;
   if (section) $(`#set-${section}`, view)?.scrollIntoView({ behavior: 'smooth' });
@@ -67,7 +67,7 @@ function render() {
       ${row('Listen to', 'Your own sounds are never part of it.', `<select data-set="catchSource"><option value="all">Everything on this PC</option><option value="discord">Only Discord</option></select>`)}
     </section>
     <section><h2>About</h2>
-      <p class="note" style="max-width:56ch">Everything stays on this PC. No account and no tracking. Kazoo goes online to ask GitHub for a new version, which you can switch off above, and once to get the virtual mic from VB-Audio when you set it up.</p>
+      <p class="note" style="max-width:56ch">Everything stays on this PC. No account and no tracking. Kazoo goes online to ask GitHub for a new version, which you can switch off above, to get the virtual mic from VB-Audio when you set it up, and to find sounds when you search in Discover.</p>
       <p class="note"><button class="link" data-open="github">Source code</button> &nbsp; <button class="link" data-open="releases">What's new</button> &nbsp; <button class="link" data-open="license">License (GPL 3.0)</button> &nbsp; <button class="link" data-open="data">Open my sounds folder</button></p>
     </section></div>`;
 

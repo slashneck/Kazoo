@@ -71,6 +71,7 @@ const paths = {
   check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
   wait: '<path d="M12 4a8 8 0 108 8"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  discover: '<circle cx="12" cy="12" r="8.500"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/>',
   spark: '<path d="M12 3.500v5M12 15.500v5M3.500 12h5M15.500 12h5"/>',
 };
 export const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name] ?? ''}</svg>`;

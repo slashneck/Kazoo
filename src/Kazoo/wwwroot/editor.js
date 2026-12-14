@@ -87,6 +87,7 @@ function render() {
     <div class="two"><div><h3>Fade in<small id="inText"></small></h3><input type="range" id="edIn" min="0" max="3" step="0.05" aria-label="Fade in"></div>
       <div><h3>Fade out<small id="outText"></small></h3><input type="range" id="edOut" min="0" max="3" step="0.05" aria-label="Fade out"></div></div>
     <div><h3>Takes</h3><div class="takes"></div><p class="note">Add more files and every press plays a random one.</p></div>
+    ${pad.credit ? `<div><h3>Made by</h3><p class="note">${esc(pad.credit.by)}, ${esc(pad.credit.license)}${pad.credit.page ? ' <button class="link" id="edCredit">Open its page</button>' : ''}</p></div>` : ''}
     <div class="row wrap"><button class="button small" id="edDiscord">${i('save')}Save for Discord</button><button class="button small danger" id="edDelete">${i('trash')}Delete</button></div>
   </div>`);
   panel.replaceChildren(el);
@@ -100,6 +101,7 @@ function render() {
   name.oninput = () => { if (name.value.trim()) change({ name: name.value.trim() }); };
   name.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); name.blur(); } };
   $('#edClose', el).onclick = closeEditor;
+  if (pad.credit?.page) $('#edCredit', el).onclick = () => ask('open', { link: 'credit', page: pad.credit.page });
   for (const s of $$('.swatch', el)) s.onclick = () => { change({ color: s.dataset.color }); render(); };
   for (const m of $$('.choice', el)) m.onclick = () => { change({ mode: m.dataset.mode }); $$('.choice', el).forEach(x => x.classList.toggle('on', x === m)); };
   $('#edPlay', el).onclick = () => press(current, true, true);

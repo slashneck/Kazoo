@@ -4,6 +4,7 @@ import { closeEditor, editing, openEditor, refreshEditor, editorFrame } from './
 import { drawFlow, initDeck, refreshDeck } from './deck.js';
 import { refreshSettings, showSettings, settingsFrame } from './settings.js';
 import { openSetup, setupFrame } from './setup.js';
+import { showDiscover, stop as stopListening } from './discover.js';
 
 export const state = { library: { boards: [] }, settings: {}, devices: {}, update: {}, board: '', view: 'board', playing: new Map(), frame: null, twist: '', paused: false, listeners: [] };
 
@@ -20,13 +21,10 @@ const grid = $('#grid'), search = $('#search');
 // ---------- boards ----------
 
 export function showBoard(id) {
-  state.view = 'board';
   state.board = id;
   search.value = '';
-  $('#boardView').hidden = false;
-  $('#settingsView').hidden = true;
   localStorage.board = id;
-  renderBoards();
+  showView('board');
   renderPads({ animate: true });
   $('#scroller').scrollTop = 0;
 }
@@ -41,6 +39,7 @@ function renderBoards() {
     return el;
   }));
   $('#settingsButton').classList.toggle('current', state.view === 'settings');
+  $('#discoverButton').classList.toggle('current', state.view === 'discover');
   if (document.activeElement !== $('#boardName')) $('#boardName').value = board()?.name ?? '';
 }
 
@@ -157,7 +156,8 @@ function renderEmpty(show) {
   if (!show || el.firstChild) return;
   el.append(html(`<div><div class="demo-pads">${['tangerine', 'lemon', 'mint', 'sky', 'grape'].map((c, n) => `<i style="--c:var(--${c});--n:${n}"></i>`).join('')}</div>
     <h2>It's quiet in here</h2><p>Drop sounds or videos anywhere on this window, or start with a dozen classics like the airhorn and the sad trombone.</p>
-    <div class="row center"><button class="button primary" data-do="starter">Add starter sounds</button><button class="button" data-do="files">Choose files</button></div></div>`));
+    <div class="row center"><button class="button primary" data-do="starter">Add starter sounds</button><button class="button" data-do="files">Choose files</button><button class="button" data-do="find">Find free sounds</button></div></div>`));
+  $('[data-do=find]', el).onclick = showDiscover;
   $('[data-do=starter]', el).onclick = async e => {
     const button = e.currentTarget;
     button.disabled = true;
@@ -279,6 +279,7 @@ function addMenu(e) {
   const box = e.currentTarget.getBoundingClientRect();
   menu(box.x, box.bottom + 6, [
     { icon: 'folder', text: 'Choose files', run: pickFiles },
+    { icon: 'discover', text: 'Find free sounds', run: showDiscover },
     { icon: 'mic', text: 'Record something', run: record },
     { icon: 'catch', text: 'Catch what just played', run: catchNow },
     { icon: 'spark', text: 'Add the starter sounds', run: () => quiet(run('starter.add', { board: board().id })) },
@@ -330,7 +331,7 @@ async function catchNow() {
   showPad(id);
 }
 
-function showPad(id) {
+export function showPad(id) {
   const home = boardOf(id);
   if (!home) return;
   showBoard(home.id);
@@ -467,6 +468,7 @@ async function start() {
   $('#addBoard').onclick = async () => { showBoard(await run('board.add', { name: 'New board' })); $('#boardName').select(); };
   $('#boardMenu').onclick = e => { const b = e.currentTarget.getBoundingClientRect(); boardMenu(board(), b.right - 210, b.bottom + 6); };
   $('#settingsButton').onclick = () => showSettings();
+  $('#discoverButton').onclick = showDiscover;
   $('#catchButton').onclick = catchNow;
   const name = $('#boardName');
   name.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { if (e.key === 'Escape') name.value = board().name; name.blur(); } };
@@ -489,11 +491,11 @@ async function start() {
   if (!state.settings.setupDone) openSetup();
 }
 
-export function leaveBoardView() {
-  state.view = 'settings';
-  $('#boardView').hidden = true;
-  $('#settingsView').hidden = false;
-  closeEditor();
+export function showView(view) {
+  if (state.view === 'discover' && view !== 'discover') stopListening();
+  state.view = view;
+  for (const name of ['board', 'discover', 'settings']) $(`#${name}View`).hidden = name !== view;
+  if (view !== 'board') closeEditor();
   renderBoards();
 }
 
