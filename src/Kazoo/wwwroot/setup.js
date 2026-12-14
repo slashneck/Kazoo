@@ -110,7 +110,7 @@ function discordPage() {
   const el = page(`<h1>You're connected</h1><p>Everyone in your call hears your voice and your sounds together. Your real mic comes back by itself when you close Kazoo.</p>
     <div class="big-status wait" id="heard">${i('wait')}<div><b>Waiting for Discord</b><small>Join a voice channel and it shows up here.</small></div></div>
     <p style="margin:26px 0 14px"><b>Sounds muffled or cut off?</b></p>
-    <ol class="todo"><li><span>Under Voice & Video, set <b>Noise Suppression</b> (Krisp) to off while you use Kazoo. It keeps speech and removes the rest, so it damages your sounds. <b>Echo Cancellation</b> and <b>Automatic Gain Control</b> can do the same. Turn them back on when you talk without Kazoo.</span></li>
+    <ol class="todo"><li><span>Under Voice & Video, set <b>Noise Suppression</b> (Krisp) to off while you use Kazoo. It keeps speech and removes the rest, so it damages your sounds. Turn <b>Automatic Gain Control</b> off too, it makes them far too loud, and <b>Echo Cancellation</b> if something still sounds off. Turn them back on when you talk without Kazoo.</span></li>
       <li><span>Keep <b>Input Device</b> on ${auto ? `<b>Default</b>, or pick <span class="device-name">${esc(name)}</span>.` : `<span class="device-name">${esc(name)}</span>.`}</span></li></ol>
     <div class="setup-foot"><button class="button primary" id="done">Start playing</button><span class="grow"><button class="button" id="hear">${i('headphones')}Hear what they hear</button></span></div>`);
   $('#done', el).onclick = close;

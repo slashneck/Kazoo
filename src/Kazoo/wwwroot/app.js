@@ -453,6 +453,7 @@ async function start() {
     svg.classList.remove('toot');
     void svg.getBoundingClientRect();
     svg.classList.add('toot');
+    quiet(ask('logo.play'));
   };
   const init = await ask('app.init');
   Object.assign(state, init);

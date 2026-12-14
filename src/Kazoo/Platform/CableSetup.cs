@@ -226,7 +226,10 @@ public sealed class MicSwitch
 {
     private readonly Func<Settings> _settings;
     private readonly object _gate = new();
+    private const int MostFights = 5;
     private string _appliedFor = "";
+    private bool _over;
+    private readonly Queue<DateTime> _taken = new();
 
     /// <summary>Isolated test runs leave the real Windows settings alone.</summary>
     internal static bool Allowed => !AppPaths.IsIsolatedTestRun || Environment.GetEnvironmentVariable("KAZOO_REAL_MIC") == "1";
@@ -254,6 +257,10 @@ public sealed class MicSwitch
         catch (Exception ex) { Log.Warn($"Checking the default speaker failed: {ex.Message}"); }
     }
 
+    /// <summary>
+    /// Called again and again: other programs and Windows itself change the default too, above all right after Windows started,
+    /// and then Discord opens with the wrong mic.
+    /// </summary>
     /// <param name="cableMic">The microphone side of the cable while it runs, else null.</param>
     public void Apply(string? cableMic)
     {
@@ -261,7 +268,7 @@ public sealed class MicSwitch
         lock (_gate)
         {
             string wanted = _settings().AutoMic ? cableMic ?? "" : "";
-            if (wanted == _appliedFor && (wanted.Length > 0 || _settings().RealMics == null)) return; // changed by hand since? That's fine, it stays.
+            if (_over || wanted.Length == 0 && _appliedFor.Length == 0 && _settings().RealMics == null) return;
             try
             {
                 if (wanted.Length == 0)
@@ -272,11 +279,15 @@ public sealed class MicSwitch
                 var now = DefaultDevices.Get(DataFlow.Capture);
                 if (now.Any(id => id != wanted && id != null))
                 {
+                    bool again = _appliedFor == wanted;
+                    while (_taken.TryPeek(out var first) && DateTime.UtcNow - first > TimeSpan.FromMinutes(2)) _taken.Dequeue();
+                    if (_taken.Count >= MostFights) return; // something else insists, so don't flip back and forth all day
+                    _taken.Enqueue(DateTime.UtcNow);
                     var before = _settings().RealMics;
                     _settings().RealMics = now.Select((id, i) => id == wanted ? before?.ElementAtOrDefault(i) : id).ToArray();
                     _settings().Save(); // first on disk, then switched: a crash in between must not lose it
                     DefaultDevices.Set(new[] { wanted, wanted, wanted });
-                    Log.Info("The virtual mic is the Windows default now");
+                    Log.Info(again ? "Something changed the default mic, the virtual one is back" : "The virtual mic is the Windows default now");
                 }
                 _appliedFor = wanted;
             }
@@ -289,6 +300,7 @@ public sealed class MicSwitch
         if (!Allowed) return;
         lock (_gate)
         {
+            _over = true;
             try { RestoreNow(); }
             catch (Exception ex) { Log.Warn($"Bringing the real mic back failed: {ex.Message}"); }
         }

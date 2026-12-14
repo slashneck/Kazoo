@@ -15,6 +15,7 @@ internal static class Program
 #if DEBUG
         if (args.Length > 1 && args[0] == "--test-audio") return SelfTest.Run(args[1]);
         if (args.Length > 2 && args[0] == "--test-quality") return SelfTest.Quality(args[1], args[2]);
+        if (args.Length > 1 && args[0] == "--test-switch") return SelfTest.Switch(args[1]);
         if (args.Length > 2 && args[0] == "--test-call") return SelfTest.Call(args[1], int.Parse(args[2]));
         if (args.Length > 2 && args[0] == "--test-files") return SelfTest.Files(args[1], args[2]);
         if (args.Length > 1 && args[0] == "--test-cable-remove") return SelfTest.RemoveCable(args[1]);

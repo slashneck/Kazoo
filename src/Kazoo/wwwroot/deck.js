@@ -18,7 +18,7 @@ export function initDeck() {
   $('.knobs').append(
     knob({ name: 'You', color: 'sky', volume: 'hearVolume', on: 'hearOn', level: 'hear', tip: 'How loud sounds are in your headphones', base: 0.6, words: ['Hear', 'Muted'],
       tips: ['You hear your sounds. Click to play them for the others only.', "You don't hear your sounds. Click to hear them again."] }),
-    knob({ name: 'Others', color: 'tangerine', volume: 'sendVolume', on: 'sendOn', level: 'send', tip: 'How loud sounds are for everyone else', base: 0.8, words: ['Hear', 'Muted'],
+    knob({ name: 'Others', color: 'tangerine', volume: 'sendVolume', on: 'sendOn', level: 'send', tip: 'How loud sounds are for everyone else', base: 0.6, words: ['Hear', 'Muted'],
       tips: ["The others hear your sounds. Click to keep them to yourself.", "The others don't hear your sounds. Click to send them again."] }));
   $('#stopAll').onclick = () => ask('stop');
   $('#flow').onclick = openSetup;
@@ -99,7 +99,7 @@ let hinted = false;
 function hintAtFilters() {
   if (hinted || !state.settings.filterHint || setupOpen() || state.astray || !state.listeners.some(isDiscord)) return;
   hinted = true;
-  toast('Noise Suppression and Krisp in Discord make sounds muffled or cut them off. Turn them off while you use Kazoo.',
+  toast('Krisp in Discord muffles sounds, and Automatic Gain Control makes them far too loud. Turn both off while you use Kazoo.',
     { text: 'OK', run: () => {} }, { stay: true, second: { text: "Don't show again", run: () => quiet(run('settings.set', { filterHint: false })) } });
 }
 

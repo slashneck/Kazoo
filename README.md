@@ -43,6 +43,8 @@ They come from Freesound and Jamendo through [Openverse](https://openverse.org),
 **Two volumes.** One knob for you, one for everyone else. Mute yourself and only they hear it, or the other way round to
 try something out first.
 
+**Reaction sounds.** Pick an entrance for when you join a call and a sound for when you leave one.
+
 **No more broken ears.** Every sound is brought to the same loudness, and a limiter catches the rest.
 
 **Little things.** Quick search over your game, recording from your mic, sounds that get quieter while you talk,
@@ -55,8 +57,8 @@ and makes it the Windows default while Kazoo runs. Discord follows as long as it
 you close Kazoo, the mic you had before is the default again.
 
 **Known problem:** Noise Suppression and Krisp in Discord keep speech and remove the rest, so sounds come out muffled or cut
-off. Turn them off under Voice & Video while you use Kazoo, and back on when you talk without it. Echo Cancellation and
-Automatic Gain Control can have the same effect.
+off. Turn them off under Voice & Video while you use Kazoo, and back on when you talk without it. Automatic
+Gain Control makes sounds far too loud, so turn that off too. Echo Cancellation can also damage them.
 
 The virtual mic is [VB-CABLE](https://vb-audio.com/Cable/) by VB-Audio. It is donationware, all participations are
 welcome. Kazoo downloads it from VB-Audio and leaves one device called "Kazoo Mic" instead of a list of cables. If you

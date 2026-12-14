@@ -34,9 +34,11 @@ public sealed class AudioEngine : IDisposable
     private readonly MicInput _mic = new();
     private readonly CatchBuffer _catch = new();
     private readonly DeviceWatcher _watcher;
+    private readonly System.Threading.Timer _micCheck;
     private readonly object _gate = new(), _configure = new();
     private readonly List<Voice> _voices = new();
     private readonly Dictionary<string, int> _lastTake = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Clip> _own = new();
     private string _twist = "";
     private int _nextId;
     private float _duck = 1;
@@ -68,8 +70,12 @@ public sealed class AudioEngine : IDisposable
         _send.Failed += RetrySoon;
         _mic.Failed += RetrySoon;
         _watcher = new DeviceWatcher(Configure);
+        _micCheck = new System.Threading.Timer(_ => { if (_send.Running && !_disposed) _micSwitch.Apply(Cable?.MicId); }, null, 5000, 5000);
         try { MediaFoundationApi.Startup(); } catch (Exception ex) { Log.Warn($"Media Foundation: {ex.Message}"); }
     }
+
+    /// <summary>For good: Kazoo is about to go away.</summary>
+    public void RestoreMic() => _micSwitch.Restore();
 
     private void RetrySoon() => Task.Delay(800).ContinueWith(_ => Configure());
 
@@ -104,7 +110,7 @@ public sealed class AudioEngine : IDisposable
     {
         var s = _settings();
         _hear.Volume = (float)Math.Clamp(s.HearVolume, 0, 1);
-        _send.Volume = (float)Math.Clamp(s.SendVolume, 0, 1);
+        _send.Volume = (float)s.SendGain;
         lock (_gate)
         {
             foreach (var v in _voices)
@@ -158,6 +164,15 @@ public sealed class AudioEngine : IDisposable
         var (start, levelDb) = sound.Opening();
         int end = Math.Clamp((int)(seconds * Clip.Rate), start + 1, sound.Clip.Frames);
         Play(name, 0, new PlaySpec(sound.Clip, start, end, (float)Math.Pow(10, levelDb / 20), 1, 0, 0, false), onlyMe: true);
+    }
+
+    /// <summary>One of Kazoo's own sounds, for you alone. Pressing again starts it over.</summary>
+    public void PlayOwn(string name, string path)
+    {
+        StopPad(name);
+        var clip = _own.GetOrAdd(path, Decoder.Decode);
+        double gain = Math.Pow(10, Loudness.LevelingGain(clip, 0, clip.Frames) / 20);
+        Play(name, 0, new PlaySpec(clip, 0, clip.Frames, (float)gain, 1, 0, 0, false), onlyMe: true);
     }
 
     public void Release(Pad pad)
@@ -357,6 +372,7 @@ public sealed class AudioEngine : IDisposable
     {
         lock (_configure) _disposed = true;
         _watcher.Dispose();
+        _micCheck.Dispose();
         _micSwitch.Restore();
         _catch.Dispose();
         _mic.Dispose();

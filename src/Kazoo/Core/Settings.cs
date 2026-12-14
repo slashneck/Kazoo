@@ -32,13 +32,19 @@ public sealed class Settings
 
     // Levels, 1 = unchanged
     public double HearVolume { get; set; } = 0.6;
-    public double SendVolume { get; set; } = 0.8;
+    public double SendVolume { get; set; } = 0.6;
+    /// <summary>0 in settings from before 1.0.2, where the others got sounds far too loud.</summary>
+    public int VolumeScale { get; set; }
     public double MicVolume { get; set; } = 1;
     public bool HearOn { get; set; } = true; // off: the sounds only go to the others
     public bool SendOn { get; set; } = true; // off: the sounds only play for you
 
     public bool DuckWhileTalking { get; set; }
     public Hotkey? PushToTalk { get; set; } // held down while a sound plays
+
+    // Reactions: a pad id, "board:<id>" for any sound of a board, or empty
+    public string JoinSound { get; set; } = "";
+    public string LeaveSound { get; set; } = "";
 
     // Catch
     public bool CatchEnabled { get; set; }
@@ -74,14 +80,28 @@ public sealed class Settings
         {
             try
             {
-                if (File.Exists(path) && JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), Json) is { } loaded) return loaded;
+                if (File.Exists(path) && JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), Json) is { } loaded) return loaded.Rescaled();
             }
             catch (Exception ex)
             {
                 Log.Warn($"Couldn't read {Path.GetFileName(path)}: {ex.Message}");
             }
         }
-        return new Settings();
+        return new Settings { VolumeScale = 1 };
+    }
+
+    /// <summary>Volume for the others as a factor. Squared, so the knob feels even, and at most about as loud as a voice in a call.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public double SendGain => LoudestForOthers * Math.Pow(Math.Clamp(SendVolume, 0, 1), 2);
+    internal const double LoudestForOthers = 0.35;
+
+    /// <summary>Moves the knob to where the new scale sounds like the old one did. Untouched ones get the new default.</summary>
+    private Settings Rescaled()
+    {
+        if (VolumeScale > 0) return this;
+        SendVolume = Math.Abs(SendVolume - 0.8) < 0.001 ? 0.6 : Math.Round(Math.Min(1, Math.Sqrt(Math.Max(0, SendVolume) / LoudestForOthers)), 2);
+        VolumeScale = 1;
+        return this;
     }
 
     public void Save()

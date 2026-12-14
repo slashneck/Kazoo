@@ -57,12 +57,56 @@ internal static class SelfTest
                 capture.StopRecording();
                 var late = heard.Skip(Clip.Rate * 2).ToArray();
                 int gaps = 0;
-                for (int i = 1; i < late.Length; i++) if (Math.Abs(late[i] - late[i - 1]) > 0.029f || late[i] == 0 && late[i - 1] == 0) gaps++;
+                for (int i = 1; i < late.Length; i++) if (Math.Abs(late[i] - late[i - 1]) > 0.029 * Settings.LoudestForOthers || late[i] == 0 && late[i - 1] == 0) gaps++;
                 float got = late.Select(Math.Abs).DefaultIfEmpty().Max();
-                Check($"round {round}", got is > 0.19f and < 0.21f && gaps == 0, $"mixed {engine.Frame().Send:0.000}, program {sessions}, feed {feedPeak:0.000}, mic {micPeak:0.000}, recorded {got:0.000}, {gaps} bad samples");
+                double want = 0.2 * Settings.LoudestForOthers;
+                Check($"round {round}", Math.Abs(got / want - 1) < 0.05 && gaps == 0, $"mixed {engine.Frame().Send:0.000}, program {sessions}, feed {feedPeak:0.000}, mic {micPeak:0.000}, recorded {got:0.000}, {gaps} bad samples");
             }
         }
         catch (Exception ex) { Check("no crash", false, ex.ToString()); }
+        File.WriteAllLines(report, Out);
+        return _failed;
+    }
+
+    /// <summary>The volume knob after an update, and the default mic when another program changes it. Plays nothing.</summary>
+    public static int Switch(string report)
+    {
+        foreach (var (old, factor) in new[] { (0.12, 0.12), (0.3, 0.3), (0.8, 0.126), (1, 0.35), (0, 0) })
+        {
+            File.WriteAllText(Path.Combine(AppPaths.DataDir, "settings.json"), System.Text.Json.JsonSerializer.Serialize(new { sendVolume = old }, Settings.Json));
+            var s = Settings.Load();
+            Check($"old volume {old * 100:0}", Math.Abs(s.SendGain - factor) < 0.004, $"knob at {s.SendVolume * 100:0}, factor {s.SendGain:0.000}");
+            s.Save();
+            Check("and only once", Math.Abs(Settings.Load().SendVolume - s.SendVolume) < 0.001);
+        }
+        const NAudio.CoreAudioApi.DataFlow mics = NAudio.CoreAudioApi.DataFlow.Capture;
+        var before = Platform.DefaultDevices.Get(mics);
+        string cable = Audio.Devices.OwnCable()!.MicId;
+        var settings = new Settings();
+        var mic = new Platform.MicSwitch(() => settings);
+        bool Taken() => Platform.DefaultDevices.Get(mics).All(id => id == cable);
+        try
+        {
+            mic.Apply(cable);
+            Check("takes the default", Taken());
+            Platform.DefaultDevices.Set(before);
+            mic.Apply(cable);
+            Check("takes it back", Taken());
+            Check("still knows the real mic", settings.RealMics?.SequenceEqual(before) == true);
+            for (int i = 0; i < 6; i++)
+            {
+                Platform.DefaultDevices.Set(before);
+                mic.Apply(cable);
+            }
+            Check("gives up when something insists", !Taken());
+        }
+        finally
+        {
+            mic.Restore();
+            Platform.DefaultDevices.Set(before);
+        }
+        mic.Apply(cable);
+        Check("stays away after closing", before.SequenceEqual(Platform.DefaultDevices.Get(mics)));
         File.WriteAllLines(report, Out);
         return _failed;
     }
@@ -184,7 +228,7 @@ internal static class SelfTest
                     Thread.Sleep(2500);
                     capture.StopRecording();
                     var loud = heard.Skip(heard.Count - Clip.Rate * 2).ToArray();
-                    Check("the sound comes out of the virtual mic", Share(loud, 1000) is > 0.15 and < 0.25, $"{Share(loud, 1000):0.000}, sent 0.200");
+                    Check("the sound comes out of the virtual mic", Share(loud, 1000) is > 0.06 and < 0.08, $"{Share(loud, 1000):0.000}, sent 0.070");
                     Check("and so does the real mic", quiet.Skip(Clip.Rate).Any(v => v != 0), $"mic peak {micPeak:0.0000}, in the cable {quiet.Skip(Clip.Rate).Select(v => Math.Abs((int)v)).DefaultIfEmpty().Max() / 32768.0:0.0000}");
                 }
                 Check("the real mic is the default again", mics.SequenceEqual(Platform.DefaultDevices.Get(NAudio.CoreAudioApi.DataFlow.Capture)));

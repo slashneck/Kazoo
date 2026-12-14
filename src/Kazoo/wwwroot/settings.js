@@ -51,11 +51,15 @@ function render() {
     </section>
     <section><h2>Discord</h2>
       ${row('Virtual mic', '<span id="cableText"></span>', '<button class="button small" id="connect"></button>')}
-      <p class="note warn" style="margin:2px 0 18px">Noise Suppression and Krisp in Discord make sounds muffled or cut them off. Turn them off under Voice & Video while you use Kazoo, and back on when you talk without it.</p>
-      ${toggle('autoMic', 'Discord finds it by itself', 'Makes the virtual mic the Windows default while Kazoo runs, so any app on the default input hears your voice and your sounds. Your real mic comes back when Kazoo closes.')}
+      <p class="note warn" style="margin:2px 0 18px">Noise Suppression (Krisp) in Discord makes sounds muffled or cuts them off, and Automatic Gain Control makes them far too loud. Turn both off under Voice & Video while you use Kazoo, and back on when you talk without it.</p>
+      ${toggle('autoMic', 'Discord finds it by itself', 'Makes the virtual mic the Windows default while Kazoo runs, so any app on the default input hears your voice and your sounds. If another program changes it, Kazoo takes it back. Your real mic comes back when Kazoo closes.')}
       ${toggle('sendMic', 'Send my mic along', 'Leave this on. Otherwise people in the call only hear your sounds, not you.')}
       ${toggle('duckWhileTalking', 'Sounds step back when I talk', 'Turns them down while you speak, so people still understand you.')}
       ${row('Push to talk key', 'Using push to talk in Discord? Set the same key here and Kazoo holds it while a sound plays.', '<div data-hotkey="pushToTalk"></div>')}
+    </section>
+    <section><h2>Reaction sounds</h2>
+      ${row('When I join a call', 'Everyone hears it. The mic test in Discord counts as a call too.', '<select data-set="joinSound" data-sounds></select>')}
+      ${row('When I leave a call', 'Only you hear it, because you are out already.', '<select data-set="leaveSound" data-sounds></select>')}
     </section>
     <section><h2>Hotkeys</h2>
       ${hotkeys.map(([key, title, note]) => row(title, note, `<div data-hotkey="${key}"></div>`)).join('')}
@@ -98,6 +102,12 @@ export function options(select, list, chosen, label) {
   select.value = list.some(d => d.id === chosen) ? chosen : '';
 }
 
+/** Every sound by board, plus a random one from each board. */
+function sounds(select) {
+  select.innerHTML = '<option value="">Nothing</option>' + state.library.boards.filter(b => b.pads.length).map(b => `<optgroup label="${esc(b.name)}">
+    <option value="board:${esc(b.id)}">Any sound from ${esc(b.name)}</option>${b.pads.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('');
+}
+
 export function refreshSettings() {
   const open = state.view === 'settings' && !!view.firstChild;
   if (open !== wantsMic) {
@@ -106,6 +116,7 @@ export function refreshSettings() {
   }
   if (!open) return;
   const s = state.settings;
+  for (const el of $$('[data-sounds]', view)) if (el !== document.activeElement) sounds(el);
   for (const el of $$('[data-set]', view)) {
     if (el === document.activeElement && el.type === 'range') continue;
     if (el.type === 'checkbox') el.checked = s[el.dataset.set];

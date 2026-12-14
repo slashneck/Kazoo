@@ -12,11 +12,15 @@ namespace Kazoo.UI;
 public sealed class App : ApplicationContext
 {
     private const string CaughtBoard = "Caught";
+    private readonly CallWatch _calls;
+#if DEBUG
+    private bool? _testCall;
+#endif
     private static readonly string[] DeviceSettings = { "headphonesId", "micId", "cableId", "sendMic", "autoMic", "catchEnabled", "catchSource" };
     private static readonly string[] OpenSettings =
     {
         "headphonesId", "micId", "cableId", "sendMic", "autoMic", "hearVolume", "sendVolume", "hearOn", "sendOn", "micVolume", "duckWhileTalking", "catchEnabled", "catchSeconds",
-        "catchSource", "theme", "animations", "padSize", "startWithWindows", "closeToTray", "checkForUpdates", "setupDone", "filterHint",
+        "catchSource", "theme", "animations", "padSize", "startWithWindows", "closeToTray", "checkForUpdates", "setupDone", "filterHint", "joinSound", "leaveSound",
     };
     private static readonly Dictionary<string, string> Links = new()
     {
@@ -48,7 +52,7 @@ public sealed class App : ApplicationContext
 
     public static App? Current { get; private set; }
     public Settings Settings => _settings;
-    public void RestoreMic() => new MicSwitch(() => _settings).Restore();
+    public void RestoreMic() => _engine?.RestoreMic();
 
     public App(bool background)
     {
@@ -78,6 +82,10 @@ public sealed class App : ApplicationContext
             ClipCache.Preload(_library.Read(d => d.Boards.SelectMany(b => b.Pads).OrderBy(p => p.Hotkey == null).ThenByDescending(p => p.Plays)
                 .SelectMany(p => p.Takes).Select(t => (t.File, t.Duration)).ToList()));
         });
+
+        _calls = new CallWatch(InTheCall, () => _settings.JoinSound.Length + _settings.LeaveSound.Length > 0);
+        _calls.Joined += () => React(_settings.JoinSound, onlyMe: false);
+        _calls.Left += () => React(_settings.LeaveSound, onlyMe: true); // the others are gone already
 
         _hotkeys.Pressed += OnHotkey;
         _hotkeys.Released += action =>
@@ -203,6 +211,29 @@ public sealed class App : ApplicationContext
         }
     }
 
+    private IEnumerable<string> InTheCall()
+    {
+#if DEBUG
+        if (_testCall is { } pretend) return pretend ? new[] { "Discord" } : Array.Empty<string>();
+#endif
+        return _engine.Cable is { } cable ? Devices.Listeners(cable.MicId) : new List<string>();
+    }
+
+    /// <summary>Plays the sound somebody picked for an event.</summary>
+    private void React(string sound, bool onlyMe)
+    {
+        Pad? pad;
+        if (sound.StartsWith("board:", StringComparison.Ordinal))
+        {
+            var pads = _library.Read(d => d.Boards.FirstOrDefault(b => b.Id == sound[6..])?.Pads.ToList());
+            pad = pads is { Count: > 0 } ? pads[Random.Shared.Next(pads.Count)] : null;
+        }
+        else pad = sound.Length > 0 ? _library.Find(sound) : null;
+        if (pad == null) return;
+        try { Press(pad, onlyMe, once: true); }
+        catch (Exception ex) { Log.Warn($"The reaction sound didn't play: {ex.Message}"); }
+    }
+
     private void SetPaused(bool paused)
     {
         _hotkeys.Paused = paused;
@@ -299,6 +330,9 @@ public sealed class App : ApplicationContext
                 var pressed = PadOrThrow(Str("id"));
                 bool onlyMe = Flag("onlyMe"), once = Flag("once");
                 await Task.Run(() => Press(pressed, onlyMe, once));
+                return null;
+            case "logo.play":
+                await Task.Run(() => _engine.PlayOwn("#logo", Path.Combine(AppPaths.StarterDir, "logo.mp3")));
                 return null;
             case "pad.release":
                 if (_library.Find(Str("id")) is { } released) _engine.Release(released);
@@ -586,6 +620,7 @@ public sealed class App : ApplicationContext
                 return null;
             case "quick.close": _quick?.Dismiss(); return null;
 #if DEBUG
+            case "test.call": _testCall = Flag("on"); return null;
             case "test.hotkey": OnHotkey(Str("action")); return null;
 #endif
             default: throw new InvalidOperationException($"Unknown request {method}");
@@ -718,6 +753,7 @@ public sealed class App : ApplicationContext
         {
             _talkTimer.Dispose();
             _talk.Dispose(); // never leave the key held down
+            _calls.Dispose();
             _hotkeys.Dispose();
             _updates.Dispose();
             _engine.Dispose();
